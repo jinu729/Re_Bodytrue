@@ -1,18 +1,28 @@
 <template>
   <div>
-    <Header />
-    <router-view />
-    <!-- <Footer /> -->
+    <AuthLayout v-if="isAuthRoute" :wide="isJoinForm">
+      <router-view :key="$route.path" />
+    </AuthLayout>
+    <template v-else>
+      <Header />
+      <router-view />
+    </template>
   </div>
-  
 </template>
 
 <script>
 import Header from './layouts/Header.vue';
+import AuthLayout from './components/auth/AuthLayout.vue';
 // import Footer from './layouts/Footer.vue';
 export default {
-  components: {Header},
+  components: { Header, AuthLayout },
+  watch: {
+    isAuthRoute: { immediate: true, handler(value) { document.body.classList.toggle('bt-auth-body', value); } }
+  },
+  beforeUnmount() { document.body.classList.remove('bt-auth-body'); },
   computed: {
+    isAuthRoute() { return ['Login','Login_main','Login_user','Login_trainer','Login2','Join','Join_main','Join_user','Join_trainer','UserUpdate','TrainerUpdate'].includes(this.$route.name); },
+    isJoinForm() { return ['Join_user','Join_trainer'].includes(this.$route.name); },
     user() {
       return this.$store.state.user;
     }
@@ -44,4 +54,5 @@ body{
     min-width: 1280px;
     line-height: 1.5;
 }   
+body.bt-auth-body { min-width: 0; }
 </style>
