@@ -73,9 +73,9 @@ export default {
       try {
         const data = await checkEmail(this.role, email);
         if (!this.active || normalizeEmail(this.form.email) !== email) return;
-        if (data.exists === false) { this.emailChecked = email; this.emailMessage = '사용 가능한 이메일입니다.'; }
+        if (data.exists === false) { this.emailChecked = email; delete this.serverErrors.email; this.emailMessage = '사용 가능한 이메일입니다.'; }
         else this.emailMessage = '이미 등록되었거나 확인할 수 없는 이메일입니다.';
-      } catch (error) { if (this.active) this.emailMessage = error.message; }
+      } catch (error) { if (this.active && normalizeEmail(this.form.email) === email) this.emailMessage = error.message; }
       finally { if (this.active) this.checking = false; }
     },
     searchAddress() {
@@ -84,6 +84,8 @@ export default {
         if (!this.active) return;
         this.form.postcode = data.zonecode;
         this.form.address = data.userSelectedType === 'R' ? data.roadAddress : data.jibunAddress;
+        this.edit('postcode');
+        this.edit('address');
         this.error = '';
       }}).open();
     },
