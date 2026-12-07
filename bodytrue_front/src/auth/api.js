@@ -23,4 +23,4 @@ async function post(path, payload) {
 }
 export const login = (role, payload) => post(roleConfig(role).login, payload);
 export const register = (role, payload) => post(roleConfig(role).join, payload);
-export const checkEmail = email => post('/email_check', { email });
+export const checkEmail = (role, email) => post('/email_check', { role, email });

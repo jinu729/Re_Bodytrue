@@ -24,7 +24,8 @@ test('local auth API stores hashes, returns safe fields and rejects disabled rou
     const hash = await hashPassword(sample);
     const db = { query(sql, params, cb) {
         calls.push({sql, params});
-        if (/^INSERT/.test(sql)) return cb(null, { affectedRows: 1 });
+        if (/^INSERT/.test(sql)) { if (params[0] === 'race@example.test') return cb(Object.assign(new Error('private SQL detail'), {code:'ER_DUP_ENTRY'})); return cb(null, { affectedRows: 1 }); }
+        if (/LIMIT 1/.test(sql)) return cb(null, params[0] === 'taken@example.test' ? [{user_no:1}] : []);
         if (/FROM trainer/.test(sql)) return cb(null, [{ tr_no: 2, tr_email: 'trainer@example.test', tr_name: 'Trainer', tr_pwd: hash, tr_admit: 0, tr_ban: 0 }]);
         return cb(null, [{ user_no: 1, user_email: 'user@example.test', user_name: 'User', user_pwd: hash, user_auth: 1, user_ban: 0 }]);
     }};
@@ -46,8 +47,20 @@ test('local auth API stores hashes, returns safe fields and rejects disabled rou
         assert.equal(JSON.stringify(login.body).includes(hash), false);
         assert.equal((await post('login_user', { email: 'user@example.test', pwd: 'wrong' })).body.code, 401);
         assert.equal((await post('login_tr', { email: 'trainer@example.test', pwd: sample })).body.code, 403);
-        const signup = await post('user_join', {email:'new@example.test', user_password:sample, user_name:'New', gender:'M', postcode:'00000', user_add1:'Test', user_tel:'000-0000-0000'});
+        const signup = await post('user_join', {email:'new@example.test', user_password:sample, user_name:'New', gender:'M', postcode:'00000', user_add1:'Test', user_tel:'010-0000-0000'});
         assert.equal(signup.body.code, 200);
+        const payload = {email:'new@example.test', user_password:sample, user_name:'New', gender:'M', postcode:'00000', user_add1:'Test', user_tel:'010-0000-0000'};
+        const invalid = await post('user_join', {...payload, postcode:'bad'});
+        assert.equal(invalid.status, 400);
+        assert.equal(invalid.body.errors.postcode, 'POSTCODE_INVALID');
+        const taken = await post('trainer_join', {...payload,email:'Taken@example.test'});
+        assert.equal(taken.status,409);
+        const race = await post('user_join', {...payload,email:'race@example.test'});
+        assert.equal(race.status,409);
+        assert.equal(JSON.stringify(race.body).includes('private SQL detail'),false);
+        const check = await post('email_check',{role:'trainer',email:'taken@example.test'});
+        assert.equal(check.body.exists,true);
+        assert.equal((await post('email_check',{role:'invalid',email:'new@example.test'})).status,400);
         const inserted = calls.find(c => /^INSERT/.test(c.sql)).params[1];
         assert.equal(await verifyPassword(sample, inserted), true);
         for (const route of ['findPw_user','findPw_tr','findId_user','findId_tr','kakaologin','naverlogin']) {

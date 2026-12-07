@@ -7,12 +7,12 @@
     <form @submit.prevent="submit" :aria-busy="busy">
       <div class="bt-field">
         <label for="auth-email">이메일<span v-if="role === 'user'"> / 관리자 아이디</span></label>
-        <input id="auth-email" v-model.trim="email" autocomplete="username" placeholder="계정 입력" required :disabled="busy">
+        <input id="auth-email" v-model.trim="email" autocomplete="username" maxlength="50" @input="error = ''" placeholder="계정 입력" required :disabled="busy">
       </div>
       <div class="bt-field">
         <label for="auth-password">비밀번호</label>
         <div class="bt-password">
-          <input id="auth-password" v-model="password" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="비밀번호 입력" required :disabled="busy">
+          <input id="auth-password" v-model="password" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" @input="error = ''" placeholder="비밀번호 입력" required :disabled="busy">
           <button type="button" class="bt-password-toggle" :aria-pressed="showPassword" :disabled="busy" @click="showPassword = !showPassword">{{ showPassword ? '숨기기' : '보기' }}</button>
         </div>
       </div>

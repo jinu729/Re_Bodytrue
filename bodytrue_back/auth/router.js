@@ -1,5 +1,6 @@
 const express = require('express');
-const { validNewPassword, hashPassword, verifyPassword } = require('../auth/password');
+const { hashPassword, verifyPassword } = require('../auth/password');
+const { normalizeEmail, validEmail, validateRegistration } = require('./validation');
 
 // Keep the existing JSON code contract for local login and registration.
 function createAuthRouter(db) {
@@ -7,31 +8,31 @@ function createAuthRouter(db) {
     const query = (sql, params) => new Promise((resolve, reject) => {
         db.query(sql, params, (error, results) => error ? reject(error) : resolve(results));
     });
-    const fail = (res, code, message) => res.json({ code, message });
+    const fail = (res, code, message, errors) => res.status(code === 402 ? 403 : code).json({ code, message, ...(errors ? { errors } : {}) });
     const guarded = handler => async (req, res) => {
         try {
             await handler(req, res);
-        } catch {
+        } catch (error) {
+            if (error && error.code === 'ER_DUP_ENTRY') return fail(res, 409, '이미 등록된 이메일입니다.', { email: 'EMAIL_DUPLICATE' });
             // Do not log request bodies, SQL errors, passwords or hashes.
             console.error('[auth] request failed');
             if (!res.headersSent) return fail(res, 500, '인증 요청 처리 중 오류가 발생했습니다.');
         }
     };
     const isText = value => typeof value === 'string' && value.trim().length > 0;
+    const lookupEmail = (role, email) => query(role === 'trainer'
+        ? 'SELECT tr_no FROM trainer WHERE tr_email = ? LIMIT 1'
+        : 'SELECT user_no FROM user WHERE user_email = ? LIMIT 1', [email]);
     const registration = (role, legacy = false) => guarded(async (req, res) => {
-        const body = req.body || {};
-        const name = legacy ? body.username : body.user_name;
-        const address = legacy ? body.address : body.user_add1;
-        const detail = legacy ? body.address_detail : body.user_add2;
-        if (![body.email, name, body.gender, body.postcode, address, body.user_tel].every(isText) ||
-            !validNewPassword(body.user_password)) {
-            return fail(res, 400, '회원가입 입력값을 확인해 주세요.');
-        }
-        const hashed = await hashPassword(body.user_password);
+        const { data, errors } = validateRegistration(req.body || {}, legacy);
+        if (Object.keys(errors).length) return fail(res, 400, '회원가입 입력값을 확인해 주세요.', errors);
+        // This lookup improves UX; the database UNIQUE index is the concurrency guarantee.
+        if ((await lookupEmail(role, data.email)).length) return fail(res, 409, '이미 등록된 이메일입니다.', { email: 'EMAIL_DUPLICATE' });
+        const hashed = await hashPassword(data.password);
         const sql = role === 'trainer'
             ? 'INSERT INTO trainer (tr_email,tr_pwd,tr_name,tr_sex,tr_addno,tr_add1,tr_add2,tr_tel) VALUES (?,?,?,?,?,?,?,?)'
             : 'INSERT INTO user (user_email,user_pwd,user_name,user_sex,user_addno,user_add1,user_add2,user_tel) VALUES (?,?,?,?,?,?,?,?)';
-        await query(sql, [body.email, hashed, name, body.gender, body.postcode, address, detail || '', body.user_tel]);
+        await query(sql, [data.email, hashed, data.name, data.gender, data.postcode, data.address, data.detail, data.phone]);
         return fail(res, 200, '회원가입 성공');
     });
     router.post('/join', registration('user', true));
@@ -39,8 +40,9 @@ function createAuthRouter(db) {
     router.post('/trainer_join', registration('trainer'));
 
     router.post('/login_user', guarded(async (req, res) => {
-        const { email, pwd } = req.body || {};
-        if (!isText(email) || !isText(pwd)) return fail(res, 401, '로그인 정보를 확인해 주세요.');
+        const { email: rawEmail, pwd } = req.body || {};
+        const email = normalizeEmail(rawEmail);
+        if (!isText(email) || email.length > 50 || typeof pwd !== 'string' || !pwd.length || Buffer.byteLength(pwd, 'utf8') > 72) return fail(res, 401, '로그인 정보를 확인해 주세요.');
         const rows = await query('SELECT user_no,user_email,user_name,user_pwd,user_auth,user_ban FROM user WHERE user_email = ?', [email]);
         const user = rows[0];
         if (!user || !(await verifyPassword(pwd, user.user_pwd))) return fail(res, 401, '로그인 정보를 확인해 주세요.');
@@ -50,8 +52,9 @@ function createAuthRouter(db) {
         return res.json({ code: 200, message: '로그인 성공', data, email: user.user_email, user_no: user.user_no, user_auth: user.user_auth });
     }));
     router.post('/login_tr', guarded(async (req, res) => {
-        const { email, pwd } = req.body || {};
-        if (!isText(email) || !isText(pwd)) return fail(res, 401, '로그인 정보를 확인해 주세요.');
+        const { email: rawEmail, pwd } = req.body || {};
+        const email = normalizeEmail(rawEmail);
+        if (!isText(email) || email.length > 50 || typeof pwd !== 'string' || !pwd.length || Buffer.byteLength(pwd, 'utf8') > 72) return fail(res, 401, '로그인 정보를 확인해 주세요.');
         const rows = await query('SELECT tr_no,tr_email,tr_name,tr_pwd,tr_admit,tr_ban FROM trainer WHERE tr_email = ?', [email]);
         const tr = rows[0];
         if (!tr || !(await verifyPassword(pwd, tr.tr_pwd))) return fail(res, 401, '로그인 정보를 확인해 주세요.');
@@ -61,9 +64,10 @@ function createAuthRouter(db) {
         return res.json({ code: 200, message: '로그인 성공', data, email: tr.tr_email, tr_no: tr.tr_no, tr_admit: tr.tr_admit });
     }));
     router.post('/email_check', guarded(async (req, res) => {
-        const { email } = req.body || {};
-        if (!isText(email)) return fail(res, 400, '이메일을 확인해 주세요.');
-        const rows = await query('SELECT user_no FROM user WHERE user_email = ? LIMIT 1', [email]);
+        const { email: rawEmail, role = 'user' } = req.body || {};
+        const email = normalizeEmail(rawEmail);
+        if (!['user', 'trainer'].includes(role) || !validEmail(email)) return fail(res, 400, '이메일을 확인해 주세요.', { email: 'EMAIL_INVALID' });
+        const rows = await lookupEmail(role, email);
         return res.json({ code: 200, exists: rows.length > 0, message: rows.length ? '존재하는 이메일입니다.' : '사용가능한 이메일입니다.' });
     }));
 

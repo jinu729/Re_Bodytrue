@@ -27,8 +27,13 @@ export function authError(code) {
 }
 
 export function parseResponse(status, data) {
-  if (status >= 400) throw new Error(authError(status));
-  if (!data || data.code !== 200) throw new Error(authError(data && data.code));
+  if (status >= 400 || !data || data.code !== 200) {
+    const code = status >= 400 ? (status === 403 && data && data.code === 402 ? 402 : status) : data && data.code;
+    const error = new Error(authError(code));
+    error.code = code;
+    error.fields = safeFieldErrors(data && data.errors);
+    throw error;
+  }
   return data;
 }
 
@@ -47,19 +52,48 @@ export function validateLogin(form) {
   return '';
 }
 
-export function validateJoin(form) {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return '올바른 이메일을 입력해 주세요.';
-  const p = form.password;
-  if (typeof p !== 'string' || p.length < 8 || p.length > 20 || new TextEncoder().encode(p).length > 72 ||
-      [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9\s]/].filter(re => re.test(p)).length < 3) return '비밀번호는 8~20자, 영문 대소문자·숫자·특수문자 중 세 종류 이상이어야 합니다.';
-  if (p !== form.confirm) return '비밀번호가 일치하지 않습니다.';
-  if (!form.name.trim() || !['M', 'F'].includes(form.gender)) return '이름과 성별을 입력해 주세요.';
-  if (!form.postcode.trim() || !form.address.trim()) return '우편번호와 주소를 입력해 주세요.';
-  if (!/^01[016789]-\d{3,4}-\d{4}$/.test(form.phone.trim())) return '휴대전화번호를 010-1234-5678 형식으로 입력해 주세요.';
-  return '';
-}
+export function validateJoin(form) { return Object.values(joinErrors(form))[0] || ''; }
 
 export function joinPayload(form) {
-  return { email: form.email.trim(), user_password: form.password, user_name: form.name.trim(), gender: form.gender,
+  return { email: normalizeEmail(form.email), user_password: form.password, user_name: form.name.trim(), gender: form.gender,
     postcode: form.postcode.trim(), user_add1: form.address.trim(), user_add2: form.detail.trim(), user_tel: form.phone.trim() };
+}
+
+export const normalizeEmail = value => String(value || '').trim().toLowerCase();
+export const validEmail = value => value.length <= 50 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export function passwordChecks(value) {
+  const p = typeof value === 'string' ? value : '';
+  return [
+    { key:'length', label:'8~20자', ok:p.length >= 8 && p.length <= 20 },
+    { key:'groups', label:'문자 유형 3종 이상', ok:[/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9\s]/].filter(re=>re.test(p)).length >= 3 },
+    { key:'bytes', label:'UTF-8 72바이트 이하', ok:p.length > 0 && new TextEncoder().encode(p).length <= 72 }
+  ];
+}
+export const FIELD_MESSAGES = Object.freeze({
+  EMAIL_INVALID:'올바른 이메일을 입력해 주세요. (최대 50자)', EMAIL_DUPLICATE:'이미 등록된 이메일입니다.',
+  PASSWORD_INVALID:'비밀번호 조건을 확인해 주세요.', NAME_INVALID:'이름을 1~30자로 입력해 주세요.',
+  GENDER_INVALID:'성별을 선택해 주세요.', POSTCODE_INVALID:'우편번호 5자리를 입력해 주세요.',
+  ADDRESS_INVALID:'기본 주소를 1~50자로 입력해 주세요.', DETAIL_INVALID:'상세 주소는 50자 이하로 입력해 주세요.',
+  PHONE_INVALID:'휴대전화번호를 010-1234-5678 형식으로 입력해 주세요.'
+});
+export function joinErrors(form) {
+  const errors = {};
+  if (!validEmail(normalizeEmail(form.email))) errors.email = FIELD_MESSAGES.EMAIL_INVALID;
+  if (!passwordChecks(form.password).every(c=>c.ok)) errors.password = FIELD_MESSAGES.PASSWORD_INVALID;
+  if (!form.confirm || form.password !== form.confirm) errors.confirm = '비밀번호가 일치하지 않습니다.';
+  if (!form.name.trim() || form.name.trim().length > 30) errors.name = FIELD_MESSAGES.NAME_INVALID;
+  if (!['M','F'].includes(form.gender)) errors.gender = FIELD_MESSAGES.GENDER_INVALID;
+  if (!/^\d{5}$/.test(form.postcode.trim())) errors.postcode = FIELD_MESSAGES.POSTCODE_INVALID;
+  if (!form.address.trim() || form.address.trim().length > 50) errors.address = FIELD_MESSAGES.ADDRESS_INVALID;
+  if (form.detail.trim().length > 50) errors.detail = FIELD_MESSAGES.DETAIL_INVALID;
+  if (!/^01[016789]-\d{3,4}-\d{4}$/.test(form.phone.trim())) errors.phone = FIELD_MESSAGES.PHONE_INVALID;
+  return errors;
+}
+export function safeFieldErrors(errors) {
+  const result = {};
+  for (const key of ['email','password','name','gender','postcode','address','detail','phone']) {
+    const code = errors && errors[key];
+    if (Object.prototype.hasOwnProperty.call(FIELD_MESSAGES, code)) result[key] = FIELD_MESSAGES[code];
+  }
+  return result;
 }
