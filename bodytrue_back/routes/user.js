@@ -1093,29 +1093,8 @@ router.post('/deleteuser', function(request, response, next){
 });
 
 //회원정보 수정하기
-router.post('/updateuser', function(request, response, next){
-
-
-    const tel = request.body.number1 + '-' + request.body.number2 + '-' + request.body.number3;
-    const user_no = request.body.user_no;
-    const user_tel = request.body.user_tel;
-    const user_add1 = request.body.user_add1;
-    const user_add2 = request.body.user_add2;
-    const user_addno = request.body.user_addno;
-    const user_pwd = request.body.user_pwd;
-    
-    console.log('Updating user with user_no:', user_no);
-
-    db.query(`update user set user_pwd = ?, user_addno = ?, user_add1 = ?, user_add2 = ?, user_tel = ?
-where user_no = ?;`,[user_pwd, user_addno, user_add1, user_add2, user_tel, user_no], function(error, result){
-            
-        if(error){
-            console.error(error);
-            return response.status(500).json({ error: '회원 정보 수정 중 오류' });
-        }
-        response.json(result);
-        console.log(result);
-    })
+router.post('/updateuser', function(request, response) {
+    return response.status(503).json({ code: 503, message: '서버 인증 및 본인 확인 기능 개선 후 이용할 수 있습니다.' });
 });
 
 

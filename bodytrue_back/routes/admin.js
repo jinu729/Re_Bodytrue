@@ -13,7 +13,7 @@ const { log } = require('util');
 //회원리스트 불러오기
 
 router.get("/userlist",async(req,res)=>{
-    db.query("select user_no,user_email,user_pwd,user_name,user_tel,user_sex,user_add1,user_add2,user_ban from user",(err,results)=>{
+    db.query("select user_no,user_email,user_name,user_tel,user_sex,user_add1,user_add2,user_ban from user",(err,results)=>{
         if (err) {
             res.send({
               // 에러 발생 시
@@ -36,7 +36,7 @@ router.get("/searchname",async(req,res)=>{
     const name = req.query.name;
     searchname = '%' + name + '%';
 
-    db.query("select user_email,user_pwd,user_name,user_tel,user_sex,user_add1,user_add2 from user where user_name LIKE ?",
+    db.query("select user_email,user_name,user_tel,user_sex,user_add1,user_add2 from user where user_name LIKE ?",
       searchname,
         (err,results)=>{
         if (err) {
@@ -78,7 +78,7 @@ router.post('/toggleuserban', (req, res) => {
 //트레이너리스트 불러오기
 
 router.get("/trainerlist",async(req,res)=>{
-    db.query("select tr_no,tr_email,tr_pwd,tr_name,tr_tel,tr_sex,tr_add1,tr_add2 from trainer",(err,results)=>{
+    db.query("select tr_no,tr_email,tr_name,tr_tel,tr_sex,tr_add1,tr_add2 from trainer",(err,results)=>{
         if (err) {
             res.send({
               // 에러 발생 시
@@ -101,7 +101,7 @@ router.get("/search_tr_name",async(req,res)=>{
 
   searchname = '%' + name + '%';
 
-  db.query("select tr_email,tr_pwd,tr_name,tr_tel,tr_sex,tr_add1,tr_add2 from trainer where tr_name LIKE ?",
+  db.query("select tr_email,tr_name,tr_tel,tr_sex,tr_add1,tr_add2 from trainer where tr_name LIKE ?",
       searchname,
         (err,results)=>{
         if (err) {
