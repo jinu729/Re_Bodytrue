@@ -93,3 +93,10 @@ jobs:
         working-directory: bodytrue_front
       - run: npx playwright test qa/auth.spec.cjs --workers=1 --reporter=list
         working-directory: bodytrue_front
+      - name: Archive portfolio screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: bodytrue-auth-screenshots
+          path: bodytrue_front/qa-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
