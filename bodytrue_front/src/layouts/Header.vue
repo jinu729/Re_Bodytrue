@@ -88,12 +88,10 @@
 
                 <!-- 로그인되지 않은 상태 -->
                 <ul v-if="!isLoggedIn && !isLoggedIn_tr && !isLoggedIn_admin" class="icon_list">
-                    <li class="item" @click="gotoLogin">
+                    <li class="item">
                         <router-link class="icon" to="/login"><img src="../image/loginicon.png" alt="login">로그인</router-link>
                     </li>
-                    <li class="item" @click="gotoLogin">
-                        <router-link class="icon" to="/login_main"><img src="../image/loginicon.png" alt="login">로그인2</router-link>
-                    </li>
+                    
                     <li class="line">|</li>
                     <!-- <li class="item">
                         <router-link class="icon" to="/join"><img src="../image/joinicon.png" alt="join">회원가입</router-link>
@@ -145,9 +143,9 @@ export default {
         }
     },
     mounted() {
-        console.log("this.user.user_auth",this.user.user_auth);
-        console.log("this.trainer.tr_admit",this.trainer.tr_admit);
-        console.log("isTrainer",this.isTrainer)
+
+
+
     },  
     // data() {
     //     return {
@@ -169,8 +167,8 @@ export default {
             this.setUser({ user_email: '', user_no: '', user_auth: '' });
             this.setTrainer({ tr_email: '', tr_no: '', tr_admit: '' });
             localStorage.clear(); // 로컬 스토리지 비우기
-            console.log(this.$store.state.user); // 상태 변화 확인
-            console.log(this.$store.state.trainer); // 상태 변화 확인
+
+
             this.$router.push('/login'); // 로그인 페이지로 리다이렉트
             // localStorage.removeItem('userID'); // 로컬 스토리지에서 사용자 ID 제거
             // this.$store.commit('clearUser'); // Vuex 상태에서 사용자 정보 초기화

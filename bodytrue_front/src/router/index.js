@@ -1,4 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import AuthRoleChoice from '../components/auth/AuthRoleChoice.vue'
+import AuthLoginForm from '../components/auth/AuthLoginForm.vue'
+import AuthJoinForm from '../components/auth/AuthJoinForm.vue'
+import AuthUnavailable from '../components/auth/AuthUnavailable.vue'
 
 
 //승호작성
@@ -10,15 +14,6 @@ import TrainerCreatePro from '../views/TrainerCreatePro'
 
 
 //진우작성
-import Join from '../views/Join.vue'
-import Join_main from '../views/Join_main.vue'
-import Join_user from '../views/Join_user.vue'
-import Join_trainer from '../views/Join_trainer.vue'
-import Login from '../views/Login.vue'
-import Login_main from '../views/Login_main.vue'
-import Login_user from '../views/Login_user.vue'
-import Login_trainer from '../views/Login_trainer.vue'
-import Login2 from '../views/Login2.vue'
 
 //진우작성완
 
@@ -34,8 +29,6 @@ import UserFaq from '../views/UserFaq.vue'
 //재영작성
 import MainPage from '../views/MainPage.vue'
 import ProgramList from '../views/ProgramList.vue'
-import UserUpdate from '../views/UserUpdate.vue'
-import TrainerUpdate from '../views/TrainerUpdate.vue'
 //재영작성완
 
 
@@ -123,47 +116,56 @@ const routes = [
   {
     path: '/join',
     name: 'Join',
-    component: Join
+    component: AuthRoleChoice,
+    props: { mode: 'join' }
   },
   {
     path: '/join_main',
     name: 'Join_main',
-    component: Join_main
+    component: AuthRoleChoice,
+    props: { mode: 'join' }
   },
   {
     path: '/join_user',
     name: 'Join_user',
-    component: Join_user
+    component: AuthJoinForm,
+    props: { role: 'user' }
   },
   {
     path: '/join_trainer',
     name: 'Join_trainer',
-    component: Join_trainer
+    component: AuthJoinForm,
+    props: { role: 'trainer' }
   },
   {
     path: '/login',
     name: 'Login',
-    component: Login
+    component: AuthRoleChoice,
+    props: { mode: 'login' }
   },
   {
     path: '/login_main',
     name: 'Login_main',
-    component: Login_main
+    component: AuthRoleChoice,
+    props: { mode: 'login' }
   },
   {
     path: '/login_user',
     name: 'Login_user',
-    component: Login_user
+    component: AuthLoginForm,
+    props: { role: 'user' }
   },
   {
     path: '/login_trainer',
     name: 'Login_trainer',
-    component: Login_trainer
+    component: AuthLoginForm,
+    props: { role: 'trainer' }
   },
   {
     path: '/login2',
     name: 'Login2',
-    component: Login2
+    component: AuthRoleChoice,
+    props: { mode: 'login' }
   },
   {
     path: '/prolist/:pro_tag',
@@ -204,13 +206,13 @@ const routes = [
 //재영작성
 ,{
   path: '/userupdate/:user_no',
-  naem: 'UserUpdate',
-  component: UserUpdate
+  name: 'UserUpdate',
+  component: AuthUnavailable
 },
 {
   path: '/trainerupdate/:tr_no',
-  naem: 'TrainerUpdate',
-  component: TrainerUpdate
+  name: 'TrainerUpdate',
+  component: AuthUnavailable
 },
 
 //재영작성완

@@ -1,0 +1,13 @@
+.auth-shell{max-width:520px;margin:48px auto;padding:28px;box-sizing:border-box;border:1px solid #d7dce1;border-radius:12px;background:#fff;color:#202b36}
+.auth-shell h1{font-size:26px;margin:0 0 12px}
+.auth-shell p{line-height:1.55;margin:0 0 16px}
+.auth-shell label{display:block;font-weight:600;margin:0 0 6px}
+.auth-shell input,.auth-shell select{display:block;width:100%;box-sizing:border-box;padding:11px;border:1px solid #9ba7b4;border-radius:6px;margin-bottom:16px;background:#fff;color:#202b36}
+.auth-shell button,.auth-shell .auth-link{display:inline-block;padding:10px 14px;border:1px solid #235d68;border-radius:6px;background:#fff;color:#235d68;text-decoration:none;cursor:pointer;margin:4px 4px 8px 0}
+.auth-shell button.primary{background:#235d68;color:#fff;width:100%}
+.auth-shell button:disabled{opacity:.55;cursor:not-allowed}
+.auth-shell .notice{background:#f2f4f6;padding:12px;border-radius:6px}
+.auth-shell .error{color:#a52222;font-weight:600}
+.auth-shell .success{color:#176348}
+.auth-shell :focus-visible{outline:3px solid #287fa5;outline-offset:2px}
+@media(max-width:600px){.auth-shell{margin:20px 12px;padding:20px}}
