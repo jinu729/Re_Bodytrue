@@ -1,5 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {randomUUID}=require('node:crypto');
+const fs=require('node:fs');
+const pathModule=require('node:path');
 test.use({baseURL:'http://localhost:8081'});
 for(const width of [320,375,520,768,1024,1440]){
   test('six auth routes at '+width+'px',async({page})=>{
@@ -9,6 +11,12 @@ for(const width of [320,375,520,768,1024,1440]){
       await page.goto(path);
       await expect(page.locator('.auth-shell h1')).toBeVisible();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if ([375,1440].includes(width)) {
+        const dir=pathModule.resolve('qa-screenshots');
+        fs.mkdirSync(dir,{recursive:true});
+        await page.evaluate(()=>document.fonts.ready);
+        await page.screenshot({path:pathModule.join(dir, width+'-'+path.slice(1)+'.png'),fullPage:true,animations:'disabled'});
+      }
     }
   });
 }
