@@ -583,9 +583,9 @@ router.post("/naverlogin", async (req, res) => {
   );
 });
 
-// const CLIENT_ID = 'Ozm1PPMPASRIBq508on0';
-// const CLIENT_SECRET = 'XoLi2skUt3';
-// const REDIRECT_URI = 'http://localhost:3000/naverlogin'; // 클라이언트에서 설정한 콜백 URL
+// const CLIENT_ID = process.env.NAVER_CLIENT_ID;
+// const CLIENT_SECRET = process.env.NAVER_CLIENT_SECRET;
+// const REDIRECT_URI = process.env.NAVER_REDIRECT_URI;
 
 
 // // 네이버 로그인 처리 엔드포인트
