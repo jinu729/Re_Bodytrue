@@ -36,3 +36,60 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm test
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: bodytrue_ci
+          MYSQL_USER: bodytrue_ci
+          MYSQL_PASSWORD: ci-only-test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_NAME: bodytrue_ci
+      DB_USER: bodytrue_ci
+      DB_PASSWORD: ci-only-test-password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: bodytrue_back
+      - run: node qa/setup-db.js
+        working-directory: bodytrue_back
+      - run: |
+          node qa/server.js > /tmp/bodytrue-ci-api.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:3000/health && exit 0; sleep 1; done
+          exit 1
+        working-directory: bodytrue_back
+      - run: node --test qa/mysql-integration.cjs
+        working-directory: bodytrue_back
+      - run: npm ci --legacy-peer-deps
+        working-directory: bodytrue_front
+      - run: npm run build
+        working-directory: bodytrue_front
+      - run: |
+          python3 ../qa/serve-spa.py > /tmp/bodytrue-ci-front.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://localhost:8081/login_user >/dev/null && exit 0; sleep 1; done
+          exit 1
+        working-directory: bodytrue_front
+      - run: npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.51.1
+        working-directory: bodytrue_front
+      - run: npx playwright install --with-deps chromium
+        working-directory: bodytrue_front
+      - run: npx playwright test qa/auth.spec.cjs --workers=1 --reporter=list
+        working-directory: bodytrue_front

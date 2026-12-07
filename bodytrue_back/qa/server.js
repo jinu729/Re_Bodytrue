@@ -1,0 +1,10 @@
+const express = require('express');
+const cors = require('cors');
+if (process.env.DB_NAME !== 'bodytrue_ci' || process.env.DB_HOST !== '127.0.0.1') throw Error('Disposable local CI database required');
+const db = require('../db');
+const app = express();
+app.use(cors({origin:'http://localhost:8081'}));
+app.use(express.json());
+app.use('/auth',require('../auth/router')(db));
+app.get('/health', (req,res)=>res.sendStatus(200));
+app.listen(3000,'127.0.0.1');
